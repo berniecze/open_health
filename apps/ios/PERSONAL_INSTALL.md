@@ -37,24 +37,31 @@ iPhone separately (see below).
    ```
 2. **Your Apple ID in Xcode**: Xcode → Settings → Accounts → **+** → Apple ID. This
    creates your *Personal Team*.
-3. **Your Team ID**, so regenerating the project keeps your signing:
+3. **Your Team ID** (optional): it lets regenerating the project keep your signing.
+   Skip it and choose the team in Xcode instead (see below). If you want it:
    ```bash
    defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier
    ```
-   Use the `teamID` of the entry marked `isFreeProvisioningTeam = 1` (10 characters).
-   If the key is missing, select your team once under the target's
-   *Signing & Capabilities*; Xcode shows it there too.
+   Use the `teamID` of the entry marked `isFreeProvisioningTeam = 1`. Newer Xcode
+   versions may answer "does not exist"; then, after the first build to the phone,
+   the `OU=` value of
+   `security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject`
+   is the same ID.
 4. **The iPhone**: connect it by USB and tap *Trust*. Enable
    Settings → Privacy & Security → **Developer Mode** (the switch appears after the
    phone has been connected to Xcode once) and restart when asked.
 
 ## Build and install
 
-From the repository root (your Team ID from step 3):
+From the repository root:
 
 ```bash
-OURA_TEAM_ID=XXXXXXXXXX ./apps/ios/personal_build.sh
+./apps/ios/personal_build.sh                          # or OURA_TEAM_ID=XXXXXXXXXX ./apps/ios/personal_build.sh
 ```
+
+Without a Team ID, choose it once in Xcode: select the **OuraApp** target →
+*Signing & Capabilities* → *Team* → "Your Name (Personal Team)". Re-running the script
+resets that choice, so pick it again (or pass `OURA_TEAM_ID`).
 
 It builds the Rust core, generates `OuraApp.xcodeproj` from `project-personal.yml` and
 opens it. **Do not** run plain `xcodegen generate` or `OuraApp/build_run.sh`: those are

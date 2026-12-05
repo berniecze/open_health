@@ -5,10 +5,14 @@
 # See PERSONAL_INSTALL.md.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-: "${OURA_TEAM_ID:?set OURA_TEAM_ID to your Personal Team id (see apps/ios/PERSONAL_INSTALL.md)}"
+# Optional: without it, pick your Personal Team once in Xcode (Signing & Capabilities).
+export OURA_TEAM_ID="${OURA_TEAM_ID:-}"
 
 ./apps/ios/build-xcframework.sh
 cd apps/ios/OuraApp
 xcodegen generate --spec project-personal.yml
 open OuraApp.xcodeproj
+if [ -z "$OURA_TEAM_ID" ]; then
+  echo "In Xcode: target OuraApp > Signing & Capabilities > Team > choose \"(Personal Team)\"."
+fi
 echo "Pick your iPhone as the run destination in Xcode and press Run (Cmd-R)."
