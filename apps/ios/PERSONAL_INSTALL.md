@@ -50,21 +50,24 @@ iPhone separately (see below).
 
 ## Build and install
 
-From the repository root:
+From the repository root (your Team ID from step 3):
 
 ```bash
-./apps/ios/build-xcframework.sh                      # Rust core for device + simulator
-cd apps/ios/OuraApp
-OURA_TEAM_ID=XXXXXXXXXX xcodegen generate --spec project-personal.yml
-open OuraApp.xcodeproj
+OURA_TEAM_ID=XXXXXXXXXX ./apps/ios/personal_build.sh
 ```
+
+It builds the Rust core, generates `OuraApp.xcodeproj` from `project-personal.yml` and
+opens it. **Do not** run plain `xcodegen generate` or `OuraApp/build_run.sh`: those are
+upstream's local builds (`project.yml`), which bundle a gitignored `oura.db` and the
+on-device ML models, and stop with "copy oura.db into the repository" when they are
+missing. This build needs neither; the app fills its own database from your ring.
 
 In Xcode pick your iPhone as the run destination and press **Run** (⌘R). On the first
 launch iOS blocks the app until you trust it: Settings → General →
 **VPN & Device Management** → your Apple ID → *Trust*.
 
-Re-run `build-xcframework.sh` after changing Rust code, and `xcodegen generate` after
-pulling changes that add or remove Swift files.
+Re-run `personal_build.sh` after pulling changes (it rebuilds the Rust core and
+regenerates the project).
 
 ## Every 7 days
 
