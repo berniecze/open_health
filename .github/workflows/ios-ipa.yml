@@ -1,0 +1,70 @@
+# Builds an UNSIGNED OuraApp.ipa so nobody needs Xcode locally. Install it with a
+# sideloading tool that signs with a free Apple ID; see apps/ios/PERSONAL_INSTALL.md.
+# No signing identity, secret or personal data is used here.
+name: iOS IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'ipa/**']
+    paths:
+      - 'apps/ios/**'
+      - 'crates/**'
+      - 'vendor/**'
+      - 'Cargo.*'
+      - '.github/workflows/ios-ipa.yml'
+      - '!**/*.md'
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ios-ipa-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: ios-ipa-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
+      - name: Install build tools
+        run: |
+          brew install xcodegen
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: Build Rust iOS framework
+        run: bash apps/ios/build-xcframework.sh
+      - name: Build the app for a real device, unsigned
+        working-directory: apps/ios/OuraApp
+        env:
+          OURA_TEAM_ID: ""
+        run: |
+          xcodegen generate --spec project-personal.yml
+          xcodebuild build -project OuraApp.xcodeproj -scheme OuraApp \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ipa \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Package and check the IPA
+        working-directory: apps/ios/OuraApp/build
+        run: |
+          APP=ipa/Build/Products/Release-iphoneos/OuraApp.app
+          test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = cz.michal.ouraapp
+          lipo -archs "$APP/OuraApp" | grep -qx arm64
+          # The artifact of a public repository is public: never ship ring data.
+          if find "$APP" \( -name '*.db' -o -name '*.csv' -o -name '*score_params*' -o -name '*.key' \) | grep .; then
+            echo "personal data files found in the app bundle" >&2; exit 1
+          fi
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry OuraApp.ipa Payload
+          unzip -l OuraApp.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OuraApp-ipa
+          path: apps/ios/OuraApp/build/OuraApp.ipa
+          if-no-files-found: error
+          retention-days: 30
