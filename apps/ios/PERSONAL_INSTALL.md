@@ -11,12 +11,42 @@ the on-device ML models (LibTorch, `.ptl` files), which are not needed for any o
 `OuraApp/project-personal.yml` is that same spec with your own bundle id
 (`cz.michal.ouraapp`) and team.
 
+## Without Xcode: build on GitHub, then sideload
+
+The **iOS IPA** workflow (`.github/workflows/ios-ipa.yml`) builds this same app on
+GitHub's Macs whenever app code reaches `main`, or on demand from the Actions tab
+(*iOS IPA* → *Run workflow*). It produces an **unsigned** `.ipa` with no ring data, keys
+or calibration in it; the sideloading tool signs it with your free Apple ID.
+
+1. On GitHub: Actions → *iOS IPA* → the latest green run → *Artifacts* → **OuraApp-ipa**.
+   Unzip it to get `OuraApp.ipa`. (You must be signed in; artifacts expire after 30 days.)
+2. Install [AltServer](https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos)
+   on the Mac, and use it to install AltStore on the iPhone (USB the first time). In
+   Finder, enable *Show this iPhone when on WiFi*.
+3. Send `OuraApp.ipa` to the iPhone (AirDrop or Files), then in AltStore:
+   *My Apps* → **+** → choose the file.
+4. On the iPhone, enable Settings → Privacy & Security → **Developer Mode**, and trust
+   your Apple ID under Settings → General → **VPN & Device Management**.
+
+AltStore renews the 7-day signature by itself while AltServer is running on a Mac on the
+same Wi-Fi. [Sideloadly](https://sideloadly.io) is an alternative.
+
+- These are third-party tools that ask for your Apple ID password. Consider a separate
+  Apple ID just for this.
+- Update by installing the newer `.ipa` over the old one with the same tool and Apple ID.
+  Do not delete the app first: that deletes its data. Switching between Xcode and a
+  sideloading tool may install a second copy, because the tools can change the bundle id.
+- Apple Health export is likely unavailable in a sideloaded build (untested): the
+  unsigned `.ipa` does not carry the HealthKit entitlement.
+
+The rest of this page is the Xcode route. Loading the calibration file is the same for both.
+
 ## On a fresh Mac
 
 Get the code and the build tools (Homebrew from <https://brew.sh> if missing):
 
 ```bash
-git clone -b phase-1-ios-personal https://github.com/berniecze/open_health.git
+git clone https://github.com/berniecze/open_health.git
 cd open_health
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 source "$HOME/.cargo/env"
