@@ -20,7 +20,11 @@ permissions:
   contents: read
 jobs:
   ipa:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-14, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +68,7 @@ jobs:
           unzip -l OuraApp.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: OuraApp-ipa
+          name: OuraApp-ipa-${{ matrix.os }}
           path: apps/ios/OuraApp/build/OuraApp.ipa
           if-no-files-found: error
           retention-days: 30
